@@ -1,0 +1,6 @@
+ultralytics
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python
+pydantic

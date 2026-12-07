@@ -1,0 +1,22 @@
+.git-sha1-backup/
+.env
+.vscode
+dataset/processed/yolo_v1/
+
+# Pretrained weights
+/yolov8m.pt
+
+# Generated outputs
+/outputs/
+/runs/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Ultralytics cache
+*.cache
+
+/dataset/raw/animal_detection_thermal/
+/dataset/processed/yolo_v1/
+.git-sha256-backup/

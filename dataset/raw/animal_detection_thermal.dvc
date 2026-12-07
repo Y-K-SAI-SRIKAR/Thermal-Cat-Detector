@@ -1,0 +1,6 @@
+outs:
+- md5: b6c2e659da115025971c949bba347553.dir
+  size: 11231838
+  nfiles: 625
+  hash: md5
+  path: animal_detection_thermal

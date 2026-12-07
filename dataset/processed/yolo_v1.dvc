@@ -1,0 +1,6 @@
+outs:
+- md5: 70e62bd0129693fcf3654a67ebdbac3d.dir
+  size: 11230601
+  nfiles: 625
+  hash: md5
+  path: yolo_v1
