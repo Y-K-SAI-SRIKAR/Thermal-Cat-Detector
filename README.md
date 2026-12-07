@@ -1,20 +1,21 @@
 # Thermal Animal Detector
 
-**YOLOv8m-based thermal wildlife detection system with GPU-accelerated inference and a FastAPI deployment.**
+**YOLOv8m-based thermal cat detection system with GPU-accelerated inference and a FastAPI backend.**
 
-An end-to-end deep learning project designed to detect wildlife in thermal images and videos. The system uses a fine-tuned YOLOv8m object detection model to identify elephants, giraffes, and dogs, with support for image, batch, and video inference.
+An end-to-end deep learning project designed to detect cats in thermal imagery. The system uses a fine-tuned YOLOv8m object detection model with support for single-image, batch-image, video, and live webcam inference. It also provides a REST API through FastAPI for accessing the trained model.
 
 ## Key Features
 
 - **YOLOv8m Object Detection:** Fine-tuned pretrained YOLOv8m architecture.
-- **Thermal Image Detection:** Detects elephants, giraffes, and dogs in thermal imagery.
-- **Image Inference:** Upload individual images and receive detection results.
-- **Batch Inference:** Process multiple images in one request.
+- **Thermal Image Detection:** Detects cats in thermal imagery.
+- **Image Inference:** Upload individual images and receive detection results with bounding boxes and confidence scores.
+- **Batch Inference:** Process multiple images through a single API request.
 - **Video Inference:** Perform frame-by-frame detection on uploaded videos.
+- **Live Webcam Detection:** Stream real-time webcam footage with annotated predictions.
 - **FastAPI Backend:** REST API with interactive Swagger documentation.
-- **GPU Acceleration:** NVIDIA CUDA support.
-- **Docker Deployment:** Containerized application with the trained model included.
-- **Docker Hub:** Published Docker image for reproducible deployment.
+- **GPU Acceleration:** NVIDIA CUDA support for model training and inference.
+- **Dataset Versioning:** Local dataset version management using DVC.
+- **Docker Support:** Project includes Docker configuration for containerization and deployment.
 
 ## Technology Stack
 
@@ -26,10 +27,10 @@ An end-to-end deep learning project designed to detect wildlife in thermal image
 | Computer Vision | OpenCV |
 | API Framework | FastAPI |
 | API Server | Uvicorn |
-| Containerization | Docker |
-| GPU Acceleration | NVIDIA CUDA |
 | Dataset Versioning | DVC |
-| Dataset | IR-Wildlife |
+| Dataset | Roboflow Animal Detection Thermal |
+| GPU Acceleration | NVIDIA CUDA |
+| Containerization | Docker |
 
 ## Model Information
 
@@ -38,66 +39,74 @@ An end-to-end deep learning project designed to detect wildlife in thermal image
 | Architecture | YOLOv8m |
 | Model Type | Object Detection |
 | Input | Thermal Images |
-| Number of Classes | 3 |
+| Number of Classes | 1 |
+| Detection Class | Cat |
 | Confidence Threshold | 0.25 |
-| Trained Model | `thermal_animal_yolov8m.pt` |
+| Trained Model | `thermal_cat_yolov8m.pt` |
 
 ### Detection Classes
 
 | Class ID | Class Name |
 |---|---|
-| 0 | Elephant |
-| 1 | Giraffe |
-| 2 | Dog |
+| 0 | Cat |
 
 ## Dataset
 
-The project uses the [IR-Wildlife Dataset](https://www.kaggle.com/datasets/wangsheng0352/ir-wildlife).
+The project uses the [Animal Detection Thermal Dataset](https://universe.roboflow.com/thermaldataset-uggf2/animal-detection-thermal) from Roboflow Universe.
 
 Dataset preparation involved:
-- Inspecting image metadata and COCO annotations.
-- Validating image and annotation consistency.
-- Filtering the target detection classes.
-- Converting COCO bounding-box annotations into YOLO format.
-- Splitting the processed dataset into training, validation, and testing sets.
+- Downloading the dataset in YOLOv8 format.
+- Inspecting image and annotation structure.
+- Validating image and label consistency.
+- Preparing the dataset in a standardized YOLO directory structure.
+- Maintaining separate training, validation, and testing splits.
+- Visualizing annotations to verify bounding-box placement.
 
 ### Processed Dataset Statistics
 
-| Split | Images |
-|---|---:|
-| Training | 6,460 |
-| Validation | 807 |
-| Testing | 808 |
-| **Total** | **8,075** |
+| Split | Images | Annotations |
+|---|---:|---:|
+| Training | 218 | 218 |
+| Validation | 63 | 63 |
+| Testing | 31 | 32 |
+| **Total** | **312** | **313** |
 
-The final dataset contains three target classes: elephant, giraffe, and dog.
+The processed dataset contains one target detection class: cat.
 
-**Note:** The dataset has class imbalance, particularly for giraffes. Performance on underrepresented classes should be interpreted with this limitation in mind.
+**Note:** The dataset is relatively small, particularly the held-out test set. Evaluation metrics should therefore be interpreted cautiously and do not establish generalization across different wildlife species or thermal imaging environments.
 
 ## Model Training and Evaluation
 
-The model was fine-tuned using pretrained YOLOv8m weights.
+The model was fine-tuned using pretrained YOLOv8m weights with NVIDIA GPU acceleration.
+
+Training configuration:
+- Architecture: YOLOv8m
+- Image size: 640 × 640
+- Training epochs: 25 (with early stopping enabled)
+- Batch size: 4
+- Optimizer: Ultralytics automatic optimizer selection
+- Confidence threshold for inference: 0.25
 
 ### Test Set Performance
 
 | Metric | Score |
 |---|---:|
-| Precision | 0.946 |
-| Recall | 0.961 |
-| mAP@50 | 0.970 |
-| mAP@50-95 | 0.590 |
+| Precision | 0.9962 |
+| Recall | 0.9375 |
+| mAP@50 | 0.9307 |
+| mAP@50-95 | 0.6410 |
 
-### Class-wise Test Performance
+Evaluation was performed on the held-out test split using Ultralytics model validation.
 
-| Class | Precision | Recall | mAP@50 | mAP@50-95 |
-|---|---:|---:|---:|---:|
-| Elephant | 0.989 | 0.991 | 0.990 | 0.818 |
-| Giraffe | 0.904 | 0.970 | 0.976 | 0.469 |
-| Dog | 0.944 | 0.922 | 0.943 | 0.483 |
+The evaluation process also generated:
+- Confusion matrix
+- Normalized confusion matrix
+- Precision-Recall curve
+- F1-confidence curve
+- Precision-confidence curve
+- Recall-confidence curve
 
-Evaluation was performed on the held-out test set.
-
-**Important:** The giraffe test set contains only 33 annotated instances, so its reported metrics should be interpreted cautiously.
+**Important:** The test set contains only 31 images and 32 annotations. The reported metrics represent performance on this particular test split and should not be interpreted as a guarantee of performance on larger or more diverse datasets.
 
 ## Project Structure
 
@@ -109,25 +118,28 @@ ThermalAnimal-Detector/
 │   └── schemas.py
 │
 ├── configs/
-│   └── data.yaml
 │
 ├── dataset/
 │   ├── raw/
+│   │   └── animal_detection_thermal.dvc
+│   │
 │   └── processed/
+│       └── yolo_v1.dvc
 │
 ├── models/
-│   └── thermal_animal_yolov8m.pt
+│   └── thermal_cat_yolov8m.pt
 │
 ├── outputs/
 │   ├── predictions/
 │   ├── training/
-│   └── evaluation/
+│   ├── evaluation/
+│   └── api_uploads/
 │
 ├── src/
 │   ├── data/
 │   │   ├── download_dataset.py
 │   │   ├── inspect_dataset.py
-│   │   ├── validate_coco.py
+│   │   ├── validate_dataset.py
 │   │   ├── visualize_annotations.py
 │   │   └── prepare_dataset.py
 │   │
@@ -139,14 +151,17 @@ ThermalAnimal-Detector/
 │       └── detector.py
 │
 ├── tests/
+│   └── test_detector.py
 │
+├── .dvc/
+├── .gitignore
 ├── Dockerfile
-├── .dockerignore
-├── requirements.txt
-├── requirements-docker.txt
 ├── README.md
-└── .gitignore
+├── requirements.txt
+└── requirements-docker.txt
 ```
+
+**Note:** The raw and processed dataset contents, DVC cache, generated outputs, and other locally maintained artifacts are not necessarily included in the GitHub repository. DVC is currently configured for local versioning without a remote storage backend.
 
 ## API Documentation
 
@@ -169,27 +184,27 @@ Once the application is running, access:
 | POST | `/predict/batch` | Multiple-image inference |
 | POST | `/predict/video` | Video inference |
 | GET | `/predictions/{filename}` | Retrieve generated prediction output |
-| GET | `/predict/webcam` | Webcam inference stream |
+| GET | `/predict/webcam` | Live webcam inference stream |
 
 ### Example Image Prediction Response
 
 ```json
 {
   "filename": "thermal_image.jpg",
-  "total_detections": 2,
+  "total_detections": 1,
   "detections": [
     {
-      "class_name": "elephant",
-      "confidence": 0.91,
+      "class_name": "cat",
+      "confidence": 0.8613,
       "bounding_box": [
-        120.5,
-        80.2,
-        310.6,
-        290.4
+        139.48,
+        115.81,
+        575.78,
+        522.08
       ]
     }
   ],
-  "output_image": "/app/outputs/predictions/detected_image.jpg"
+  "output_image": "outputs/predictions/detected_image.jpg"
 }
 ```
 
@@ -199,38 +214,31 @@ The bounding box format is:
 [x1, y1, x2, y2]
 ```
 
-The API returns detection information and the path to the generated annotated output.
+The API returns detection information, confidence scores, bounding-box coordinates, and the path to the generated annotated output.
+
+The webcam endpoint provides a continuous MJPEG stream rather than a standard JSON response.
 
 ## Docker Deployment
 
-The application is containerized with the trained model included in the Docker image.
-
-### Published Docker Image
-
-**Docker Hub:**  
-https://hub.docker.com/r/srikar77/thermal-animal-detector
-
-```text
-srikar77/thermal-animal-detector:dl-model
-```
+The project includes a Dockerfile and Docker-related requirements for containerizing the FastAPI application and trained YOLOv8m model.
 
 ### Requirements
 
 - Docker
-- NVIDIA GPU
-- NVIDIA drivers
+- NVIDIA GPU (for GPU-accelerated inference)
+- Compatible NVIDIA drivers
 - NVIDIA Container Toolkit / GPU support configured in Docker
 
-### Pull the Image
+### Build Docker Image
 
 ```cmd
-docker pull srikar77/thermal-animal-detector:dl-model
+docker build -t thermal-cat-detector .
 ```
 
 ### Run the Container
 
 ```cmd
-docker run -d --name thermal-animal-detector --gpus all -p 8000:8000 srikar77/thermal-animal-detector:dl-model
+docker run -d --name thermal-cat-detector --gpus all -p 8000:8000 thermal-cat-detector
 ```
 
 ### Verify Deployment
@@ -251,44 +259,61 @@ Expected response:
 {
   "status": "healthy",
   "model_loaded": true,
-  "model_name": "YOLOv8m"
+  "model_name": "thermal_cat_yolov8m.pt"
 }
 ```
 
+**Deployment status:** Docker containerization and deployment are the next integration stage. A published Docker Hub image and successful container deployment will be documented after they have been completed and tested.
+
 ## Testing
 
-The deployed Docker application was tested for:
+The local application and FastAPI integration have been tested for:
 
-- API availability and health checks.
-- Model loading and class information.
+- Model loading and health checks.
+- Model architecture and class information.
 - Single-image inference.
-- Batch image inference.
+- Batch-image inference.
 - Video inference.
-- NVIDIA GPU availability inside the container.
-- Pulling and running the published Docker Hub image.
+- Live webcam streaming.
+- Annotated image generation.
+- Detection confidence and bounding-box output.
+
+### Sample Inference Results
+
+| Test | Result |
+|---|---|
+| Single-image inference | 1 cat detected |
+| Batch inference | 3 images processed, 2 detections |
+| Video inference | 446 frames processed, 446 detections |
+| Webcam inference | Live detection stream working |
+
+The sample results demonstrate successful execution of the inference pipeline. Detection counts are specific to the tested inputs and do not represent general model accuracy.
 
 ## Limitations
 
-- The model currently supports three detection classes.
-- Dataset class imbalance can affect generalization.
-- Giraffe evaluation results have limited statistical reliability due to the small number of test instances.
+- The model currently supports only one detection class: cat.
+- The dataset contains a limited number of images.
+- Test-set metrics may not generalize to other thermal imaging environments.
+- The current dataset does not establish multi-species wildlife detection capability.
 - Webcam access inside Linux containers on Windows may require additional device configuration.
 
 ## Future Improvements
 
-- Expand the number of supported wildlife classes.
-- Improve detection performance for underrepresented classes.
+- Expand the dataset with additional wildlife species.
+- Improve detection performance using larger and more diverse thermal datasets.
 - Explore model optimization and inference acceleration.
+- Integrate remote DVC storage for dataset sharing and reproducibility.
+- Complete Docker-based deployment and publish the container image.
 - Add monitoring and inference analytics.
 - Improve real-time video and webcam deployment support.
 
 ## Author
 
-**Yerraguntla kameswara sai srikar**
+**Yerraguntla Kameswara Sai Srikar**
 
 - GitHub: https://github.com/Y-K-SAI-SRIKAR
 - Docker Hub: https://hub.docker.com/u/srikar77
 
 ---
 
-**Thermal Animal Detector : Deep Learning for Thermal Wildlife Detection.**
+**Thermal Animal Detector: Deep Learning for Thermal Cat Detection.**

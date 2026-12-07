@@ -1,18 +1,17 @@
 
 .git
-.git-sha1-backup
-.dvc
+.git-sha256-backup
+.dvc/cache
+.env
 .vscode
 __pycache__
 *.pyc
 *.pyo
-.env
-.venv
-venv
+*.pyd
+*.cache
 
 dataset/
 outputs/
 runs/
-*.cache
 
-yolov8m.pt
+*.log
