@@ -16,6 +16,18 @@ class PredictionResponse(BaseModel):
     output_image: str
 
 
+class BatchPredictionResponse(BaseModel):
+    total_images: int
+    results: List[PredictionResponse]
+
+
+class VideoPredictionResponse(BaseModel):
+    filename: str
+    frames_processed: int
+    total_detections: int
+    output_video: str
+
+
 class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
