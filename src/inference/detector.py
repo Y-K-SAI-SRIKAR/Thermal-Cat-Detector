@@ -1,30 +1,36 @@
 
 from pathlib import Path
+
 import cv2
 from ultralytics import YOLO
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
-MODEL_PATH = ROOT_DIR / "models" / "thermal_animal_yolov8m.pt"
+MODEL_PATH = ROOT_DIR / "models" / "thermal_cat_yolov8m.pt"
 
 OUTPUT_DIR = ROOT_DIR / "outputs" / "predictions"
 
 
 class ThermalAnimalDetector:
 
-    def __init__(self, confidence=0.25):
+    def __init__(self, confidence=0.25, device=None):
+
         if not MODEL_PATH.exists():
             raise FileNotFoundError(f"Model not found: {MODEL_PATH}")
 
         self.model = YOLO(str(MODEL_PATH))
         self.confidence = confidence
+        self.device = device
 
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
         print("Thermal Animal Detector loaded successfully!")
+        print(f"Model: {MODEL_PATH.name}")
+        print(f"Classes: {self.model.names}")
 
     def get_detections(self, result):
+
         detections = []
 
         for box in result.boxes:
@@ -50,6 +56,7 @@ class ThermalAnimalDetector:
         results = self.model.predict(
             source=str(image_path),
             conf=self.confidence,
+            device=self.device,
             verbose=False
         )
 
@@ -57,7 +64,10 @@ class ThermalAnimalDetector:
 
         output_path = OUTPUT_DIR / f"{image_path.stem}_detected.jpg"
 
-        cv2.imwrite(str(output_path), result.plot())
+        success = cv2.imwrite(str(output_path), result.plot())
+
+        if not success:
+            raise IOError(f"Unable to save prediction image: {output_path}")
 
         return {
             "image": image_path.name,
@@ -73,12 +83,14 @@ class ThermalAnimalDetector:
         if not image_directory.is_dir():
             raise NotADirectoryError(image_directory)
 
-        extensions = {".jpg", ".jpeg", ".png", ".bmp"}
+        extensions = {
+            ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"
+        }
 
-        images = [
+        images = sorted([
             path for path in image_directory.iterdir()
-            if path.suffix.lower() in extensions
-        ]
+            if path.is_file() and path.suffix.lower() in extensions
+        ])
 
         results = []
 
@@ -115,11 +127,16 @@ class ThermalAnimalDetector:
             (width, height)
         )
 
+        if not writer.isOpened():
+            capture.release()
+            raise ValueError("Unable to create output video")
+
         frame_count = 0
         total_detections = 0
 
         try:
             while True:
+
                 success, frame = capture.read()
 
                 if not success:
@@ -128,6 +145,7 @@ class ThermalAnimalDetector:
                 result = self.model.predict(
                     source=frame,
                     conf=self.confidence,
+                    device=self.device,
                     verbose=False
                 )[0]
 
